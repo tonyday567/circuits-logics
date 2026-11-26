@@ -3,7 +3,7 @@ module Main where
 
 import Axioma.Cnf (cnfChecks)
 import Circuit.Logics
-import Circuit.Machine (scan)
+import Circuit.Channel (scanM)
 import Data.Ratio ((%))
 
 check :: String -> Bool -> IO Bool
@@ -54,16 +54,16 @@ main = do
             && consensusH3 HUnknown HTrue == HUnknown,
         -- Process obs H3
         check "voteH3 timeline" $
-          scan (voteH3 3) [True, True, False, True, True]
-            == [HUnknown, HUnknown, HUnknown, HTrue, HTrue],
+          scanM (0, 0) (voteH3 3) [True, True, False, True, True]
+            == [HUnknown, HUnknown, HUnknown, HUnknown, HTrue, HTrue],
         check "voteLatchH3 freezes" $
-          scan (voteLatchH3 2) [True, True, False, False, False]
-            == [HUnknown, HTrue, HTrue, HTrue, HTrue],
+          scanM (Left (0, 0)) (voteLatchH3 2) [True, True, False, False, False]
+            == [HUnknown, HUnknown, HTrue, HTrue, HTrue, HTrue],
         check "latchProc" $
-          scan (latchProc (voteH3 2)) [True, True, False]
-            == [HUnknown, HTrue, HTrue],
+          scanM ((0, 0), HUnknown) (latchProc (voteH3 2)) [True, True, False]
+            == [HUnknown, HUnknown, HTrue, HTrue],
         check "ewmaGoedel in unit interval" $
-          let ys = scan (ewmaGoedel 0.5) [0, 1, 1, 0]
+          let ys = scanM 0 (ewmaGoedel 0.5) [0, 1, 1, 0]
            in all (\(Goedel r) -> r >= 0 && r <= 1) ys
       ]
   cnfResults <- mapM (uncurry check) cnfChecks
