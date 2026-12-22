@@ -2,8 +2,8 @@
 module Main where
 
 import Axioma.Cnf (cnfChecks)
-import Circuit.Logics
 import Circuit.Channel (scanM)
+import Circuit.Logics
 import Data.Ratio ((%))
 
 check :: String -> Bool -> IO Bool

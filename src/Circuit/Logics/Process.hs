@@ -29,7 +29,7 @@ import Circuit.Logics.H3 (H3 (..))
 -- otherwise @HUnknown@. Verdicts are revisable if the other side catches up
 -- (no latch).
 voteH3 :: Int -> Moore (,) (Int, Int) (->) Bool H3
-voteH3 k = Channel (uncurry step) (\s -> ((), extract s))
+voteH3 k = Channel (uncurry step) (\s -> (s, extract s))
   where
     step (y, n) True = (y + 1, n)
     step (y, n) False = (y, n + 1)
@@ -41,7 +41,7 @@ voteH3 k = Channel (uncurry step) (\s -> ((), extract s))
 -- | Like 'voteH3' but freezes the first decided verdict. Supply
 -- @Left (0,0)@ as the initial channel.
 voteLatchH3 :: Int -> Moore (,) (Either (Int, Int) H3) (->) Bool H3
-voteLatchH3 k = Channel step (\s -> ((), extract s))
+voteLatchH3 k = Channel step (\s -> (s, extract s))
   where
     step (Left yn, b) =
       case extractOpen (stepOpen yn b) of
@@ -68,14 +68,14 @@ latchProc (Channel k o) =
             v' = latchH3 v (snd (o s'))
          in (s', v')
     )
-    (\(_, v) -> ((), v))
+    (\ch@(_, v) -> (ch, v))
 
 -- | Exponentially weighted moving average of @[0,1]@ samples as Gödel degrees.
 -- Supply the initial unsmoothed degree as the runner seed.
 --
 -- @ewmaGoedel alpha@ uses smoothing factor @alpha ∈ (0,1]@.
 ewmaGoedel :: Double -> Moore (,) Double (->) Double (Goedel Double)
-ewmaGoedel alpha = Channel (uncurry step) (\s -> ((), mkGoedel s))
+ewmaGoedel alpha = Channel (uncurry step) (\s -> (s, mkGoedel s))
   where
     step s x = (1 - alpha) * s + alpha * clamp x
     clamp x = max 0 (min 1 x)
